@@ -1,0 +1,135 @@
+# Building a CLAUDE.md that doesn't suck
+
+By Anry Marchen · Nov 29, 2026
+
+## What CLAUDE.md is for
+
+Claude Code starts every session with amnesia. CLAUDE.md is the briefing it reads before it touches anything: what the project is, how it's built, what must never break.
+
+It's not documentation and it's not a manifesto. It's a boot sequence. Every line either changes what Claude does, or it's dead weight eating attention.
+
+The goal: one setup for everything I build (web apps, landing pages, mobile, maybe games) from prompts, Figma or docs. I'm the design lead. Claude is the engineer, and a designer when I ask.
+
+## The setup: three layers
+
+One root folder for code (`C:\dev`), one folder and one git repo per project inside it.
+
+![CLAUDE.md layers: user, shared, project](assets/layers.png)
+
+The gotcha I hit: only CLAUDE.md is read from parent folders. A reviewer agent dropped into `dev\.claude\` would never be found, so agents and skills live in the user folder.
+
+## The principles I borrowed
+
+Two sources did most of the work: [HumanLayer's "Writing a good CLAUDE.md"](https://www.humanlayer.dev/blog/writing-a-good-claude-md) (their root file is under 60 lines) and [Anthropic's Claude Code best practices](https://www.anthropic.com/engineering/claude-code-best-practices).
+
+1. **WHY, WHAT, HOW.** What the project is, what it's made of, how to work on it. Nothing else.
+2. **Fewer instructions.** For every line ask: would deleting it cause a mistake? No? Delete it.
+3. **Universal only.** If a rule applies to one kind of task, it doesn't belong in the file that loads every session.
+4. **Progressive disclosure.** Don't tell Claude everything. Tell it where to look, and when.
+5. **Claude is not a linter.** Anything a tool can enforce, a tool enforces.
+6. **Hand-craft it.** `/init` gives you a draft to delete half of, not a finished file.
+
+One rule of my own on top: the file grows from real failures, not from guessing what might go wrong.
+
+## What I got wrong, and how I fixed it
+
+**1. The first draft failed its own checklist.** Thirty rules, the whole Figma pipeline inline, and "no hardcoded colors" written as a polite request. I ran it against the six principles: it failed four. *Oh !@#$, this is not good.* Fix: cut to 15 lines, moved the Figma workflow into a skill that loads only when Figma shows up, and moved the style rules to lint.
+
+**2. Rules split by project type.** Games got their own exception. Then the obvious question: what about a landing page with game elements? It fell straight into the gap. Fix: split by element, not by project. Anything repeated or interactive (buttons, cards, menus, HUD) is a component using tokens. Art and scene content (illustrations, sprites, game worlds) is exempt. Works for anything.
+
+**3. A useless role line.** "You are a senior engineer" tells Claude nothing it can act on. Fix: write who owns what. Design I provide is mine: Claude matches it and flags problems instead of quietly "fixing" them. Design I ask Claude to create: it proposes a direction first (tokens, layout, one key screen), and I approve before it builds the rest.
+
+**4. Prompt-to-code assumed a UI kit exists.** With no kit and no Figma, the lazy path is one-off styled markup. Fix: my description is the spec, and "no visual design" is never a reason to skip components.
+
+**5. The reviewer contradicted the rules.** CLAUDE.md said tools handle style, while the reviewer subagent was told to grep for hex colors. Fix: the reviewer runs the check script first, skips everything tools enforce, and proposes a lint rule when it keeps catching the same problem.
+
+**6. One reviewer per project type?** That rebuilds problem #2. Fix: layers. One universal reviewer, a per-project `docs/review-checklist.md` that extends it, and a specialist agent only when its checks are big enough, holding only its own checks.
+
+**7. The project file repeated itself.** It denied reading `.env` (already blocked in settings), listed the v1 scope (stale in a month) and pointed at docs without saying when to read them. Fix: cut the duplicate, moved scope to `docs/plan.md`, changed pointers to "schema work → read data-model.md".
+
+**8. Environment face-plants.** A space in `AI Projects` (shell scripts choke on it). Bash commands pasted into PowerShell, so `&&` and `/d/` paths failed. An idea to name the folder `dev-claude` (folders don't isolate agents; each reads its own config). Fix: kebab-case paths, PowerShell syntax, folders named by the work, never the tool.
+
+## What enforces it instead of CLAUDE.md
+
+CLAUDE.md is advice. Anything that must always happen goes to something that can't forget.
+
+| Rule | Enforced by |
+| --- | --- |
+| Never push without my OK | `settings.json` permission: `ask` on `git push` |
+| Never read secrets | `settings.json` permission: `deny` on `.env` files |
+| No hardcoded colors, sizes, radii | Stylelint / ESLint rule, fails the build |
+| No Node-only code in the browser bundle | ESLint `no-restricted-imports` per folder |
+| Format and lint every change | Pre-commit hook, plus a Claude Code hook after edits |
+| Review before "done" | `code-reviewer` subagent: fresh context, read-only |
+| Figma → tokens → components | `figma-to-components` skill, loads only when Figma is involved |
+| Use the current UI kit API, not memory | `heroui agents-md` downloads the v3 docs into the project |
+
+The test for every rule: can a tool check it? Then a tool checks it.
+
+## Cutting the token burn
+
+The rules worked. Then I hit the usage limit mid-task. *Oh !@#$.* The problem wasn't the file, it was how the work ran.
+
+The biggest leak: when the reviewer rejected something, Claude resumed the same reviewer with `SendMessage`. Round two dragged along all of round one's context. Verification had no scope either, so "test it" quietly meant "test everything".
+
+The fix is a token budget section in CLAUDE.md:
+
+- **Spend checks where mistakes are expensive:** data model, ownership, security boundaries, interfaces.
+- **Park the small stuff.** Visual polish and rare edge cases go to `docs/pre-release-checklist.md` and get tested once, before release.
+- **Per task vs per release.** A task gets screenshots of the changed screens at 375 and 1280px. A release gets the full sweep.
+- **Scope every check.** "Spot-check N cases", no exhaustive or adversarial testing unless I ask.
+- **A new reviewer every round,** scoped to the diff, two rounds max, then it escalates to me. Round two gets the round-one findings handed over, not a resumed session.
+
+I also cut a rule that was stated three times in three slightly different ways. Every session pays for every line, and duplicates invite Claude to read them as three different rules.
+
+What I didn't cut: blank lines. One costs about a token. The file stays readable; the instructions are what get trimmed.
+
+## What I ended up with
+
+A shared file of about 40 instructions and a project file of about 25. I stopped counting lines: blank lines and spacing cost next to nothing in tokens, so the file stays readable. What burns tokens and attention is the number of instructions, so that's what gets cut.
+
+The shared file holds five things: who owns what, which source of truth this task follows, the components-and-tokens rule, what "done" means, and where to look for more. Everything else is a pointer, a skill, a tool or a hook.
+
+What I'd tell anyone starting:
+
+- **Treat it like code.** Write it, test it, cut it. A line that never changes Claude's behavior is a bug.
+- **Split by kind of thing, not kind of project.** Project types blur; element types don't.
+- **Write ownership, not titles.** "Who decides" beats "you are a senior engineer" every time.
+- **Push back on the agent.** More on that below.
+
+## Push back on the agent
+
+The best fixes in this file came from me saying "no, that's wrong" to Claude:
+
+- **Claude split the rules by project type.** I said the file must be universal. That became the element-based split, the idea the whole file now rests on.
+- **Claude then said I'd rejected splitting altogether.** I hadn't. I wanted universal rules that projects extend or override. That became the layered reviewer: one universal, a per-project checklist, a specialist only when it earns it.
+- **A review told me to cut "don't resume long sessions"** because Claude supposedly can't act on it. My own logs showed Claude doing exactly that with `SendMessage`. The line stayed, and got sharper.
+- **The same review wanted "intended theming or customization mechanisms" shortened to "theming layer".** Shorter, and wrong: it would have quietly banned the props and styling hooks I allow on purpose.
+
+Claude reviews the text in front of it. It doesn't see your logs, your other files or why a word is there. It's confident and usually right, which is exactly why the wrong calls slip through.
+
+So bring evidence, not vibes. And push back in both directions: when it disagrees with you, and when it agrees too fast.
+
+---
+
+## What's in this repo
+
+| Path | What it is | Installs to |
+| --- | --- | --- |
+| `shared/CLAUDE.md` | Rules for every code project: roles, source of truth, components + tokens, workflow, checks | `C:\dev\CLAUDE.md` |
+| `user/agents/code-reviewer.md` | Read-only reviewer subagent, runs before any task is called done | `~\.claude\agents\` |
+| `user/skills/figma-to-components/` | Figma → tokens → components → pages workflow | `~\.claude\skills\` |
+
+Project-specific CLAUDE.md files live in each project's own repo.
+
+## Install
+
+Clone into your code root and run the install script (PowerShell):
+
+```powershell
+cd c:\dev
+git clone <this repo> claude-config
+powershell -ExecutionPolicy Bypass -File .\claude-config\install.ps1
+```
+
+Edit files here, commit, re-run `install.ps1`. Never edit the installed copies, or they drift from the repo.

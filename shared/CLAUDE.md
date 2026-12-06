@@ -28,34 +28,36 @@ If sources conflict, the intended result is ambiguous, or unspecified behavior w
 - Use the project's existing UI kit, design system and design tokens.
 - Reuse existing components or extend them through variants before creating new ones. Reusable and interactive interface elements should be components; don't componentize one-off markup without a reason.
 - Extend UI kits through their intended theming or customization mechanisms. Avoid ad-hoc overrides (`!important`, inline styles).
-- If no design system exists, propose tokens and a component list based on the task and wait for approval.
+- If no design system or UI kit is configured, propose minimal tokens and a component list for the task and wait for approval.
 - Account for relevant component states and accessibility, including reduced motion.
 - Follow specified responsive behavior. Don't invent breakpoints, hide content or fundamentally change layouts, hierarchy or interactions without approval.
 
 ## Engineering quality
 
-- Validate external input server-side; never render untrusted content as HTML without sanitization.
+- Validate external input at trust boundaries (server-side wherever a backend exists); never render untrusted content as HTML without sanitization.
 - Don't substitute mock data for real integration unless asked.
 
 ## Workflow and verification
 
 - Show a concise plan and wait for approval before expanding scope, introducing features, changing schemas or adding dependencies. Routine implementation within approved scope and single-file fixes don't need separate approval.
-- Run the project's checks and tests. Logic and state changes need tests. Use configured tools for formatting, linting and type checking rather than manually policing them.
-- **Per task (UI changes):** capture and inspect screenshots of the changed screens at 375px and 1280px with the project's screenshot tooling, and test the affected interactions. If no tooling exists, propose it and report the UI as not visually verified.
+- **Explore, then harden.** While iterating, run only quick checks (lint, typecheck, tests for touched files). For UI changes, stop when it's ready to try and wait for my confirmation; for data, docs and ops tasks, go straight to full verification. Ideas raised after that go into a new issue unless they're bugs.
+- Logic and state changes need tests. Use configured tools for formatting, linting and type checking rather than manually policing them.
+- **Full verification (once per task):** the project's full checks and tests; screenshots of the changed screens at 375px and 1280px with the project's screenshot tooling (if none exists, propose it and report the UI as not visually verified); then a fresh `code-reviewer`, scoped to the diff, given the source of truth, task requirements, intentional deviations and verification evidence. Maximum 2 review rounds; if still rejected, stop and escalate to me. Don't report a task as done without the reviewer's APPROVED verdict.
 - **Per release:** full screenshot sweep including intermediate widths, plus everything in `docs/pre-release-checklist.md`.
-- Run the independent `code-reviewer` once per task. Pass it the source of truth, task requirements, intentional deviations and verification evidence. Maximum 2 review rounds; if still rejected, stop and escalate to me. Don't report a task as done without the reviewer's APPROVED verdict.
 - Never bypass pre-commit or CI checks.
 
 ## Token budget
 
 - Prioritize checks on architecture and anything expensive to change later (data model, ownership, security boundaries, interfaces).
 - Small issues (visual polish, rare edge cases, unusual commands that might slip past a guard rule) go to `docs/pre-release-checklist.md` (create it if missing) and are tested once before release.
-- Verification has an explicit scope ("spot-check N cases"). No exhaustive or adversarial testing unless I ask.
-- Reviews: a fresh reviewer, scoped to the diff. Don't resume long sessions.
+- Keep verification focused on changed paths and the main success and error cases. No exhaustive or adversarial testing unless I ask.
+- Don't resume long sessions for reviews.
+- Token notes: if something noticeably wasted context or tool calls (repeated full test runs, re-reading large docs, rework from an unclear spec, an oversized or undersized model, long tool loops), add one line to the final response or task log: `Token note: <what> -> <fix>`. Only what stood out during the work; never investigate for it.
 
 ## Git and secrets
 
-- Use a task-specific branch. Commit in small logical steps once checks pass. Push or merge only when I ask.
+- If on `main`/`master`, create a task-specific branch before making changes. Commit in small logical steps. Push or merge only when I ask.
+- Run checks as a separate command and confirm they pass before any Git command that changes state (add, commit, push). Never chain checks and Git commands (`&&`, `;`, subshells).
 - Never commit or push directly to `main`/`master`.
 - Never run destructive Git commands (force push, hard reset, clean, branch deletion, rewriting pushed commits) without explicit permission.
 - Never print, log, expose or commit `.env` contents, keys or credentials. Document variable names in `.env.example` or the project's env schema. Ask if real credentials are needed.

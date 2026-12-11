@@ -61,6 +61,7 @@ If sources conflict, the intended result is ambiguous, or unspecified behavior w
 - Run checks as a separate command and confirm they pass before any Git command that changes state (add, commit, push). Never chain checks and Git commands (`&&`, `;`, subshells). Never filter, pipe or silence the output of git commands that change state (commit, push, merge, tag): no `-q`, `| tail`, `2>&1 |`, and no `;` after them. A failed push must be visible.
 - Never commit or push directly to `main`/`master`.
 - Never run destructive Git commands (force push, hard reset, clean, branch deletion, rewriting pushed commits) without explicit permission.
+- Don't act on CI warnings unless the task is about them; they're handled in the periodic health check.
 - Never print, log, expose or commit `.env` contents, keys or credentials. Document variable names in `.env.example` or the project's env schema. Ask if real credentials are needed.
 
 ## Where to look

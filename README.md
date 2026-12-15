@@ -120,6 +120,7 @@ So bring evidence, not vibes. And push back in both directions: when it disagree
 | `shared/CLAUDE.md` | Rules for every code project: roles, source of truth, components + tokens, workflow, checks | `C:\dev\CLAUDE.md` |
 | `user/agents/code-reviewer.md` | Read-only reviewer subagent, runs before any task is called done | `~\.claude\agents\` |
 | `user/skills/figma-to-components/` | Figma → tokens → components → pages workflow | `~\.claude\skills\` |
+| `user/skills/ux-review/` | On-demand usability review of a UI change: Nielsen's 10 heuristics plus the project's `docs/principles.md`; reports only real problems with severity 0–4 and a fix | `~\.claude\skills\` |
 | `user/hooks/guard-shell.mjs` | Global PreToolUse hook for Bash and PowerShell: blocks hidden or chained git state changes, chained deletions, `git add -A` / `.`, installs outside the project; asks before commits off `task/*`, pushes to main, force pushes, deletions outside the project; denies rewriting main | `~\.claude\hooks\` |
 | `user/settings.json` | Global permissions (allow / ask / deny) and the hook registration | merged into `~\.claude\settings.json` |
 | `scripts/install-settings.mjs` | The merge: adds this repo's rules and hooks, keeps everything else in your settings (model, notifications...) and saves a `.bak` | run by `install.ps1` |

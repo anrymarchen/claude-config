@@ -1,6 +1,7 @@
 # Shared rules for web development
 
-A project's own `CLAUDE.md` or my prompt overrides these rules.
+Precedence: the most specific source wins: my prompt, then the project's `CLAUDE.md`, then this
+file. Installed from `claude-config/shared/CLAUDE.md`: edit it there, not here.
 
 ## Roles
 
@@ -43,7 +44,8 @@ If sources conflict, the intended result is ambiguous, or unspecified behavior w
 - Show a concise plan and wait for approval before expanding scope, introducing features, changing schemas or adding dependencies. Routine implementation within approved scope and single-file fixes don't need separate approval.
 - **Explore, then harden.** While iterating, run only quick checks (lint, typecheck, tests for touched files). For UI changes, stop when it's ready to try and wait for my confirmation; for data, docs and ops tasks, go straight to full verification. Ideas raised after that go into a new issue unless they're bugs.
 - Logic and state changes need tests. Use configured tools for formatting, linting and type checking rather than manually policing them.
-- **Full verification (once per task):** the project's full checks and tests; screenshots of the changed screens at 375px and 1280px with the project's screenshot tooling (if none exists, propose it and report the UI as not visually verified); then a fresh `code-reviewer`, scoped to the diff, given the source of truth, task requirements, intentional deviations and verification evidence. Maximum 2 review rounds; if still rejected, stop and escalate to me. Don't report a task as done without the reviewer's APPROVED verdict.
+- **Full verification (once per task):** the project's full checks and tests; screenshots of the changed screens at 375px and 1280px with the project's screenshot tooling (if none exists, propose it and report the UI as not visually verified).
+- **Review:** Run the code-reviewer only when the PR's review label says `review: required`, or the owner asks. Then use a fresh `code-reviewer` scoped to the diff, given the source of truth, task requirements, intentional deviations and verification evidence; maximum 2 rounds, then stop and escalate to me. A task that needs review isn't done without APPROVED.
 - **Per release:** full screenshot sweep including intermediate widths, plus everything in `docs/pre-release-checklist.md`.
 - Never bypass pre-commit or CI checks.
 
@@ -58,11 +60,15 @@ If sources conflict, the intended result is ambiguous, or unspecified behavior w
 ## Git and secrets
 
 - If on `main`/`master`, create a task-specific branch before making changes. Commit in small logical steps. Push or merge only when I ask.
-- Run checks as a separate command and confirm they pass before any Git command that changes state (add, commit, push). Never chain checks and Git commands (`&&`, `;`, subshells). Never filter, pipe or silence the output of git commands that change state (commit, push, merge, tag): no `-q`, `| tail`, `2>&1 |`, and no `;` after them. A failed push must be visible.
-- Never commit or push directly to `main`/`master`.
-- Never run destructive Git commands (force push, hard reset, clean, branch deletion, rewriting pushed commits) without explicit permission.
+- Run checks as a separate command and confirm they pass before any Git command that changes state (add, commit, push).
+- Git commands that change state (commit, push, merge, tag, rebase) run alone and show their full output: no `-q`, pipes, `>` redirects, `;` or `&&`. A failed push must be visible. (enforced by a hook where installed)
+- Stage files by name; never `git add -A` or `git add .`. (enforced by a hook where installed)
+- Run deletions (`rm`, `git rm`, `Remove-Item`) as their own command, never chained with others. (enforced by a hook where installed)
+- Don't install software outside the project (winget, choco, `npm -g`, pip without a project venv); ask me. (enforced by a hook where installed)
+- Never commit or push directly to `main`/`master`. (enforced by a hook where installed: it asks first)
+- Never run destructive Git commands (force push, hard reset, clean, branch deletion, rewriting pushed commits) without explicit permission. (rewriting `main` is denied by a hook where installed)
 - Don't act on CI warnings unless the task is about them; they're handled in the periodic health check.
-- Never print, log, expose or commit `.env` contents, keys or credentials. Document variable names in `.env.example` or the project's env schema. Ask if real credentials are needed.
+- Never print, log, expose or commit `.env` contents, keys or credentials (reading them is denied in settings where installed). Document variable names in `.env.example` or the project's env schema. Ask if real credentials are needed.
 
 ## Where to look
 

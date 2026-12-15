@@ -55,7 +55,8 @@ CLAUDE.md is advice. Anything that must always happen goes to something that can
 
 | Rule | Enforced by |
 | --- | --- |
-| Never push without my OK | `settings.json` permission: `ask` on `git push` |
+| Never push to main without my OK | `guard-shell.mjs` hook: asks for main, force pushes and branches outside `task/*`; denies rewriting main |
+| Git state changes run alone, output visible; stage by name; no chained deletions; no global installs | `guard-shell.mjs` hook: blocks with the reason |
 | Never read secrets | `settings.json` permission: `deny` on `.env` files |
 | No hardcoded colors, sizes, radii | Stylelint / ESLint rule, fails the build |
 | No Node-only code in the browser bundle | ESLint `no-restricted-imports` per folder |
@@ -119,12 +120,34 @@ So bring evidence, not vibes. And push back in both directions: when it disagree
 | `shared/CLAUDE.md` | Rules for every code project: roles, source of truth, components + tokens, workflow, checks | `C:\dev\CLAUDE.md` |
 | `user/agents/code-reviewer.md` | Read-only reviewer subagent, runs before any task is called done | `~\.claude\agents\` |
 | `user/skills/figma-to-components/` | Figma → tokens → components → pages workflow | `~\.claude\skills\` |
+| `user/hooks/guard-shell.mjs` | Global PreToolUse hook for Bash and PowerShell: blocks hidden or chained git state changes, chained deletions, `git add -A` / `.`, installs outside the project; asks before commits off `task/*`, pushes to main, force pushes, deletions outside the project; denies rewriting main | `~\.claude\hooks\` |
+| `user/settings.json` | Global permissions (allow / ask / deny) and the hook registration | merged into `~\.claude\settings.json` |
+| `scripts/install-settings.mjs` | The merge: adds this repo's rules and hooks, keeps everything else in your settings (model, notifications...) and saves a `.bak` | run by `install.ps1` |
 
 Project-specific CLAUDE.md files live in each project's own repo.
 
+### How it reaches Claude Code
+
+Nothing here is read in place. `install.ps1` copies each file to where Claude Code looks:
+
+- `shared/CLAUDE.md` → the code root's `CLAUDE.md` (Claude Code reads CLAUDE.md files from every
+  parent folder of the project, so every project under the root gets it).
+- agents, skills and hook scripts → `~\.claude\` (these are only read from the user folder or the
+  project, never from parent folders).
+- `user/settings.json` → merged into `~\.claude\settings.json`. That file also holds per-machine
+  things (model, notification hooks), so it is merged, not overwritten. `{{CLAUDE_HOME}}` in the
+  template becomes the absolute path of `~\.claude` so the hook command works in any shell.
+
+The installed copies drift if you edit them or forget to re-run the script after a pull, so: edit
+here, commit, re-run `install.ps1`. Hooks are a second line, not the only one: every rule a hook
+enforces is also a line in `shared/CLAUDE.md`, so machines without the hooks still get the rule.
+
+Test the hook: `node --test user/hooks/guard-shell.test.mjs`.
+
 ## Install
 
-Clone into your code root and run the install script (PowerShell):
+Needs Node.js on PATH (the hook and the settings merge are Node scripts). Clone into your code
+root and run the install script (PowerShell):
 
 ```powershell
 cd c:\dev

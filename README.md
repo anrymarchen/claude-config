@@ -1,4 +1,34 @@
-# Building a CLAUDE.md that doesn't suck
+# claude-config: a Claude Code setup that doesn't suck
+
+My whole Claude Code setup in one repo, so every project and every machine gets the same Claude.
+It started as one CLAUDE.md. It's grown a bit since.
+
+**What you get:**
+
+- **Rules.** One shared `CLAUDE.md` for every code project: who owns what (I design, Claude
+  engineers), which source of truth wins, components and tokens, what "done" means, a token
+  budget. Projects add their own file on top and override where they need to.
+- **Guardrails that don't forget.** Rules that matter are enforced by hooks and permissions, not
+  good intentions. A shell hook blocks chained or hidden git commands, `git add -A`, global
+  installs and rewriting main, and asks before pushes to main or force pushes. Permissions deny
+  reading `.env` files, keys and credentials.
+- **A reviewer that skips the nitpicks.** A read-only `code-reviewer` subagent that reruns the
+  checks itself and reports only correctness gaps against the spec: logic, data safety, security,
+  reuse. Style is the linter's job, so it stays out of it. It runs when a PR is labeled
+  `review: required`, or when I ask.
+- **Skills that load only when needed.** `ux-review` (Nielsen's 10 heuristics plus the project's
+  own principles; real problems only, with severity and a fix) and `figma-to-components` (Figma →
+  tokens → components, when there's no UI kit).
+- **One install script.** Clone it into your code root, run `install.ps1`, done. It copies
+  everything where Claude Code looks and merges the settings without wiping yours. Re-run it after
+  every pull. (Windows + Node for now.)
+
+Jump to [what's in the repo](#whats-in-this-repo) or [install](#install). Or read on for how it
+got this way. That's the part that's actually useful.
+
+---
+
+## The story: building a CLAUDE.md that doesn't suck
 
 By Anry Marchen · Nov 29, 2026
 
@@ -61,7 +91,7 @@ CLAUDE.md is advice. Anything that must always happen goes to something that can
 | No hardcoded colors, sizes, radii | Stylelint / ESLint rule, fails the build |
 | No Node-only code in the browser bundle | ESLint `no-restricted-imports` per folder |
 | Format and lint every change | Pre-commit hook, plus a Claude Code hook after edits |
-| Review before "done" | `code-reviewer` subagent: fresh context, read-only |
+| Review risky changes before "done" | `code-reviewer` subagent: fresh context, read-only, triggered by the PR's `review: required` label |
 | Figma → tokens → components | `figma-to-components` skill, loads only when Figma is involved |
 | Use the current UI kit API, not memory | `heroui agents-md` downloads the v3 docs into the project |
 
@@ -118,7 +148,7 @@ So bring evidence, not vibes. And push back in both directions: when it disagree
 | Path | What it is | Installs to |
 | --- | --- | --- |
 | `shared/CLAUDE.md` | Rules for every code project: roles, source of truth, components + tokens, workflow, checks | `C:\dev\CLAUDE.md` |
-| `user/agents/code-reviewer.md` | Read-only reviewer subagent, runs before any task is called done | `~\.claude\agents\` |
+| `user/agents/code-reviewer.md` | Read-only reviewer subagent: reruns the checks, reports correctness gaps only (no style); runs when a PR is labeled `review: required` or on request | `~\.claude\agents\` |
 | `user/skills/figma-to-components/` | Figma → tokens → components → pages workflow | `~\.claude\skills\` |
 | `user/skills/ux-review/` | On-demand usability review of a UI change: Nielsen's 10 heuristics plus the project's `docs/principles.md`; reports only real problems with severity 0–4 and a fix | `~\.claude\skills\` |
 | `user/hooks/guard-shell.mjs` | Global PreToolUse hook for Bash and PowerShell: blocks hidden or chained git state changes, chained deletions, `git add -A` / `.`, installs outside the project; asks before commits off `task/*`, pushes to main, force pushes, deletions outside the project; denies rewriting main | `~\.claude\hooks\` |
